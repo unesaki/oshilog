@@ -1,0 +1,108 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { stripe } from '@/lib/stripe'
+import { createClient } from '@/lib/supabase/server'
+import type Stripe from 'stripe'
+
+// Next.js はデフォルトで body を parse するため無効化
+export const config = { api: { bodyParser: false } }
+
+export async function POST(request: NextRequest) {
+  const body = await request.text()
+  const sig = request.headers.get('stripe-signature')
+
+  if (!sig) {
+    return NextResponse.json({ error: 'Missing stripe-signature' }, { status: 400 })
+  }
+
+  let event: Stripe.Event
+  try {
+    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!)
+  } catch (err) {
+    console.error('[webhook] signature verification failed', err)
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
+  }
+
+  const supabase = await createClient()
+
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const session = event.data.object as Stripe.Checkout.Session
+        const userId = session.metadata?.userId
+        if (!userId) break
+
+        const customerId =
+          typeof session.customer === 'string' ? session.customer : session.customer?.id
+        const subId =
+          typeof session.subscription === 'string'
+            ? session.subscription
+            : session.subscription?.id
+
+        // サブスクリプションの期間終了日を取得
+        let periodEnd: string | null = null
+        if (subId) {
+          const sub = await stripe.subscriptions.retrieve(subId)
+          periodEnd = new Date(sub.current_period_end * 1000).toISOString()
+        }
+
+        // upsert: レコードがなければ作成、あれば更新
+        await supabase.from('subscriptions').upsert(
+          {
+            user_id: userId,
+            stripe_customer_id: customerId ?? null,
+            stripe_sub_id: subId ?? null,
+            status: 'active',
+            plan: 'premium',
+            current_period_end: periodEnd,
+          },
+          { onConflict: 'user_id' }
+        )
+        break
+      }
+
+      case 'customer.subscription.deleted': {
+        const sub = event.data.object as Stripe.Subscription
+        const customerId =
+          typeof sub.customer === 'string' ? sub.customer : sub.customer.id
+
+        await supabase
+          .from('subscriptions')
+          .update({
+            status: 'canceled',
+            plan: 'free',
+            stripe_sub_id: null,
+            current_period_end: null,
+          })
+          .eq('stripe_customer_id', customerId)
+        break
+      }
+
+      case 'customer.subscription.updated': {
+        const sub = event.data.object as Stripe.Subscription
+        const customerId =
+          typeof sub.customer === 'string' ? sub.customer : sub.customer.id
+        const periodEnd = new Date(sub.current_period_end * 1000).toISOString()
+        const isActive = sub.status === 'active'
+
+        await supabase
+          .from('subscriptions')
+          .update({
+            status: sub.status,
+            plan: isActive ? 'premium' : 'free',
+            current_period_end: periodEnd,
+          })
+          .eq('stripe_customer_id', customerId)
+        break
+      }
+
+      default:
+        // 未処理イベントは無視
+        break
+    }
+  } catch (err) {
+    console.error('[webhook] handler error', err)
+    return NextResponse.json({ error: 'Handler error' }, { status: 500 })
+  }
+
+  return NextResponse.json({ received: true })
+}
