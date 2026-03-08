@@ -1,6 +1,9 @@
 'use client'
 
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
 import type { Oshi, Expense, Budget } from '@/types'
 
 type Props = {
@@ -13,6 +16,8 @@ type Props = {
   currentMonth: number
 }
 
+const font = 'var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif'
+
 export default function HomeClient({
   oshis,
   expenses,
@@ -22,519 +27,215 @@ export default function HomeClient({
   currentYear,
   currentMonth,
 }: Props) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const router = useRouter()
+  const supabase = createClient()
+
   const displayOshis = oshis.slice(0, 3)
   const recentExpenses = expenses.slice(0, 3)
   const hasOshi = oshis.length > 0
 
+  async function handleLogout() {
+    await supabase.auth.signOut()
+    router.push('/login')
+  }
+
   return (
-    <div
-      style={{
-        height: '100svh',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: '#FFF8F9',
-        fontFamily: 'var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif',
-      }}
-    >
-      {/* ── Header ── */}
-      <header
-        style={{
-          flexShrink: 0,
-          height: '60px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 20px',
-          backgroundColor: 'white',
-          borderBottom: '1px solid #FFF0F5',
-        }}
-      >
+    <div style={{ height: '100svh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--cream)', fontFamily: font, position: 'relative' }}>
+
+      {/* ── ヘッダー ── */}
+      <header style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 20px 8px', backgroundColor: 'white' }}>
         <button
           aria-label="メニュー"
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            backgroundColor: '#FFE4EF',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '4px',
-            padding: 0,
-          }}
+          onClick={() => setMenuOpen(true)}
+          style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'var(--pink-soft)', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px', padding: 0 }}
         >
           {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              style={{
-                display: 'block',
-                width: '16px',
-                height: '2px',
-                backgroundColor: '#FF3D87',
-                borderRadius: '2px',
-              }}
-            />
+            <span key={i} style={{ display: 'block', width: '14px', height: '2px', backgroundColor: 'var(--text-mid)', borderRadius: '2px' }} />
           ))}
         </button>
 
-        <h1
-          style={{
-            fontFamily: 'var(--font-playfair)',
-            fontStyle: 'italic',
-            fontSize: '26px',
-            color: '#FF3D87',
-            margin: 0,
-            lineHeight: 1,
-          }}
-        >
+        <span style={{ fontFamily: 'var(--font-playfair)', fontStyle: 'italic', fontSize: '1.25rem', color: 'var(--pink-vivid)', letterSpacing: '-0.01em' }}>
           oshilog
-        </h1>
+        </span>
 
         <button
           aria-label="通知"
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            backgroundColor: '#FFE4EF',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '18px',
-            padding: 0,
-          }}
+          style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'var(--pink-soft)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', padding: 0, position: 'relative' }}
         >
           🔔
+          <span style={{ position: 'absolute', top: '-1px', right: '-1px', width: '9px', height: '9px', backgroundColor: 'var(--pink-vivid)', borderRadius: '50%', border: '2px solid var(--cream)' }} />
         </button>
       </header>
 
-      {/* ── Content ── */}
-      <main
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          padding: '12px 16px 0',
-          gap: '8px',
-          minHeight: 0,
-        }}
-      >
+      {/* ── コンテンツ ── */}
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '10px 18px 14px', gap: 0, minHeight: 0 }}>
+
         {/* 月合計バナー */}
         <div
           style={{
             flex: '2.2 1 0',
             borderRadius: '20px',
-            background: 'linear-gradient(135deg, #FF3D87 0%, #FF8FB8 60%, #FFB6D0 100%)',
-            padding: '0 24px',
+            background: 'linear-gradient(135deg, var(--pink-vivid) 0%, #FF8FB8 55%, #FFB6D0 100%)',
+            padding: '0 22px',
             color: 'white',
             position: 'relative',
             overflow: 'hidden',
-            boxShadow: '0 6px 24px rgba(255, 61, 135, 0.30)',
+            boxShadow: 'none',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
             minHeight: 0,
+            marginBottom: '12px',
           }}
         >
-          <p style={{ fontSize: '11px', opacity: 0.85, margin: 0 }}>
+          <p style={{ fontSize: '0.64rem', letterSpacing: '0.08em', opacity: 0.85, margin: 0, marginBottom: '4px' }}>
             {currentYear}年{currentMonth}月の推し活合計
           </p>
-          <p
-            style={{
-              fontSize: '38px',
-              fontWeight: 700,
-              margin: '4px 0 2px',
-              letterSpacing: '-1px',
-              lineHeight: 1.1,
-            }}
-          >
+          <p style={{ fontSize: '2rem', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1, margin: 0 }}>
             ¥{monthTotal.toLocaleString('ja-JP')}
           </p>
-          <p style={{ fontSize: '11px', opacity: 0.9, margin: 0 }}>
+          <p style={{ fontSize: '0.62rem', opacity: 0.75, marginTop: '4px', marginBottom: 0 }}>
             {lastMonthDiff >= 0
-              ? `先月より¥${lastMonthDiff.toLocaleString('ja-JP')}少ないよ ✨`
-              : `先月より¥${Math.abs(lastMonthDiff).toLocaleString('ja-JP')}多いよ 💸`}
+              ? `先月より ¥${lastMonthDiff.toLocaleString('ja-JP')} 少ないよ ✨`
+              : `先月より ¥${Math.abs(lastMonthDiff).toLocaleString('ja-JP')} 多いよ 💸`}
           </p>
-          {/* 🌸 decoration */}
-          <span
-            style={{
-              position: 'absolute',
-              right: '-8px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              fontSize: '90px',
-              opacity: 0.15,
-              lineHeight: 1,
-              userSelect: 'none',
-              pointerEvents: 'none',
-            }}
-          >
+          <span style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '2.8rem', opacity: 0.18, lineHeight: 1, userSelect: 'none', pointerEvents: 'none' }}>
             🌸
           </span>
         </div>
 
-        {hasOshi ? (
-          <>
-            {/* セクションタイトル：推し */}
-            <h2
-              style={{
-                flexShrink: 0,
-                fontSize: '13px',
-                fontWeight: 700,
-                color: '#444',
-                margin: '2px 4px 0',
-              }}
-            >
-              💝 推しごとの今月
-            </h2>
+        {/* セクション：推しごとの今月 */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginBottom: '8px' }}>
+          <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em' }}>💝 推しごとの今月</span>
+        </div>
 
-            {/* 推しカードリスト */}
-            <div
-              style={{
-                flex: '3 1 0',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                minHeight: 0,
-              }}
-            >
-              {displayOshis.map((oshi) => {
-                const spend = expenses
-                  .filter((e) => e.oshi_id === oshi.id)
-                  .reduce((s, e) => s + e.amount, 0)
-                const budget = budgets.find((b) => b.oshi_id === oshi.id)?.amount ?? 0
-                const percentage = budget > 0 ? Math.min((spend / budget) * 100, 100) : 0
-                const barColor = percentage >= 90 ? '#ef4444' : oshi.color || '#FF3D87'
-
-                return (
-                  <Link
-                    key={oshi.id}
-                    href={`/oshi/${oshi.id}`}
-                    style={{
-                      flex: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                      backgroundColor: 'white',
-                      borderRadius: '16px',
-                      padding: '0 14px',
-                      boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-                      textDecoration: 'none',
-                      minHeight: 0,
-                    }}
-                  >
-                    {/* 絵文字アバター */}
-                    <div
-                      style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '50%',
-                        flexShrink: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '22px',
-                        background: `radial-gradient(circle, ${oshi.color || '#FF3D87'}55, ${oshi.color || '#FF3D87'}18)`,
-                      }}
-                    >
-                      {oshi.icon_emoji}
-                    </div>
-
-                    {/* 中央：名前・バー */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'baseline',
-                          marginBottom: '6px',
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: '14px',
-                            fontWeight: 700,
-                            color: '#333',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {oshi.name}
-                        </span>
-                        <span
-                          style={{ fontSize: '12px', color: '#666', flexShrink: 0, marginLeft: '8px' }}
-                        >
-                          ¥{spend.toLocaleString('ja-JP')}
-                          {budget > 0 && (
-                            <span style={{ color: '#bbb' }}>
-                              {' '}/ ¥{budget.toLocaleString('ja-JP')}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          height: '5px',
-                          borderRadius: '999px',
-                          backgroundColor: '#f0f0f0',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            borderRadius: '999px',
-                            width: `${percentage}%`,
-                            backgroundColor: barColor,
-                            transition: 'width 0.4s ease',
-                          }}
-                        />
-                      </div>
-                      {budget === 0 && (
-                        <p style={{ fontSize: '10px', color: '#ccc', margin: '2px 0 0' }}>
-                          予算未設定
-                        </p>
-                      )}
-                    </div>
-
-                    <span style={{ color: '#ddd', fontSize: '20px', flexShrink: 0, lineHeight: 1 }}>
-                      ›
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* セクションタイトル：最近の記録 */}
-            <h2
-              style={{
-                flexShrink: 0,
-                fontSize: '13px',
-                fontWeight: 700,
-                color: '#444',
-                margin: '2px 4px 0',
-              }}
-            >
-              🕐 最近の記録
-            </h2>
-
-            {/* 最近の支出3件 */}
-            <div
-              style={{
-                flex: '2.2 1 0',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-                minHeight: 0,
-                paddingBottom: '12px',
-              }}
-            >
-              {recentExpenses.length === 0 ? (
-                <div
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: 'white',
-                    borderRadius: '16px',
-                    boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-                  }}
-                >
-                  <p style={{ fontSize: '13px', color: '#bbb' }}>まだ記録がないよ！</p>
-                </div>
-              ) : (
-                recentExpenses.map((expense) => {
-                  const oshi = oshis.find((o) => o.id === expense.oshi_id)
-                  const d = new Date(expense.spent_at)
-                  const dateStr = `${d.getMonth() + 1}/${d.getDate()}`
-
-                  return (
-                    <div
-                      key={expense.id}
-                      style={{
-                        flex: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        backgroundColor: 'white',
-                        borderRadius: '16px',
-                        padding: '0 14px',
-                        boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-                        minHeight: 0,
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: '10px',
-                          height: '10px',
-                          borderRadius: '50%',
-                          flexShrink: 0,
-                          backgroundColor: oshi?.color || '#FF3D87',
-                        }}
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p
-                          style={{
-                            fontSize: '13px',
-                            fontWeight: 500,
-                            color: '#333',
-                            margin: 0,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {expense.title}
-                        </p>
-                        <p style={{ fontSize: '11px', color: '#aaa', margin: '1px 0 0' }}>
-                          {oshi?.name ?? '—'} · {dateStr}
-                        </p>
-                      </div>
-                      <span
-                        style={{ fontSize: '13px', fontWeight: 700, color: '#FF3D87', flexShrink: 0 }}
-                      >
-                        ¥{expense.amount.toLocaleString('ja-JP')}
-                      </span>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </>
-        ) : (
-          /* ── 空状態 ── */
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingBottom: '12px',
-              minHeight: 0,
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: 'white',
-                borderRadius: '24px',
-                padding: '40px 32px',
-                textAlign: 'center',
-                boxShadow: '0 4px 24px rgba(255, 61, 135, 0.10)',
-                width: '100%',
-                maxWidth: '320px',
-              }}
-            >
-              <p style={{ fontSize: '52px', margin: '0 0 16px', lineHeight: 1 }}>🌸</p>
-              <p
-                style={{
-                  fontSize: '14px',
-                  color: '#999',
-                  margin: '0 0 28px',
-                  lineHeight: 1.7,
-                }}
-              >
-                まだ推しが登録されていないよ🌸
-                <br />
-                追加してみよう！
-              </p>
+        <div style={{ flex: '3 1 0', display: 'flex', flexDirection: 'column', gap: '7px', minHeight: 0, marginBottom: '12px' }}>
+          {Array.from({ length: 3 }).map((_, i) => {
+            const oshi = displayOshis[i]
+            if (!oshi) {
+              // 空スロット
+              return (
+                <div key={`oshi-empty-${i}`} style={{ flex: 1, borderRadius: '16px', backgroundColor: 'var(--pink-soft)', opacity: 0.35, minHeight: 0 }} />
+              )
+            }
+            const spend = expenses.filter((e) => e.oshi_id === oshi.id).reduce((s, e) => s + e.amount, 0)
+            const budget = budgets.find((b) => b.oshi_id === oshi.id)?.amount ?? 0
+            const percentage = budget > 0 ? Math.min((spend / budget) * 100, 100) : 0
+            const isOver = percentage >= 90
+            const oshiColor = oshi.color || 'var(--pink-vivid)'
+            return (
               <Link
-                href="/oshi/new"
-                style={{
-                  display: 'inline-block',
-                  padding: '13px 32px',
-                  borderRadius: '999px',
-                  background: 'linear-gradient(135deg, #FF3D87, #FF8FB8)',
-                  color: 'white',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 16px rgba(255, 61, 135, 0.35)',
-                }}
+                key={oshi.id}
+                href={`/oshi/${oshi.id}`}
+                style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: 'white', borderRadius: '16px', padding: '0 14px', boxShadow: 'var(--card-shadow)', textDecoration: 'none', minHeight: 0, position: 'relative' }}
               >
-                推しを追加する
+                <div style={{ width: '38px', height: '38px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.15rem', background: `linear-gradient(135deg, ${oshiColor}55, ${oshiColor})`, boxShadow: '0 2px 8px rgba(0,0,0,0.10)' }}>
+                  {oshi.icon_emoji}
+                </div>
+                <div style={{ flex: 1, minWidth: 0, paddingRight: '14px' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: '5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {oshi.name}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ flex: 1, height: '4px', borderRadius: '99px', backgroundColor: 'var(--pink-soft)', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', borderRadius: '99px', width: `${percentage}%`, background: isOver ? '#ef4444' : `linear-gradient(90deg, ${oshiColor}, ${oshiColor}88)`, transition: 'width 0.4s ease' }} />
+                    </div>
+                    <span style={{ fontSize: '0.55rem', color: 'var(--text-light)', whiteSpace: 'nowrap' }}>
+                      {spend.toLocaleString('ja-JP')} / {budget > 0 ? `${budget.toLocaleString('ja-JP')}円` : '予算未設定'}
+                    </span>
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-dark)', flexShrink: 0, marginRight: '10px' }}>
+                  ¥{spend.toLocaleString('ja-JP')}
+                </span>
+                <span style={{ position: 'absolute', right: '12px', fontSize: '1.1rem', color: 'var(--text-light)', fontWeight: 300, lineHeight: 1 }}>›</span>
               </Link>
-            </div>
-          </div>
-        )}
+            )
+          })}
+        </div>
+
+        {/* セクション：最近の記録 */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginBottom: '8px' }}>
+          <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em' }}>🕐 最近の記録</span>
+        </div>
+
+        <div style={{ flex: '2.2 1 0', display: 'flex', flexDirection: 'column', gap: '6px', minHeight: 0 }}>
+          {Array.from({ length: 3 }).map((_, i) => {
+            const expense = recentExpenses[i]
+            if (!expense) {
+              // 空スロット
+              return (
+                <div key={`expense-empty-${i}`} style={{ flex: 1, borderRadius: '12px', backgroundColor: 'var(--pink-soft)', opacity: 0.25, minHeight: 0 }} />
+              )
+            }
+            const oshi = oshis.find((o) => o.id === expense.oshi_id)
+            const d = new Date(expense.spent_at)
+            const dateStr = `${d.getMonth() + 1}/${d.getDate()}`
+            return (
+              <div key={expense.id} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '9px', backgroundColor: 'white', borderRadius: '12px', padding: '0 13px', boxShadow: '0 1px 6px rgba(255,61,135,0.06)', minHeight: 0 }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, backgroundColor: oshi?.color || 'var(--pink-vivid)' }} />
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-dark)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {expense.title}
+                  </span>
+                  <span style={{ fontSize: '0.58rem', color: 'var(--text-light)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    {oshi?.name ?? '—'} · {dateStr}
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-dark)', flexShrink: 0 }}>
+                  ¥{expense.amount.toLocaleString('ja-JP')}
+                </span>
+              </div>
+            )
+          })}
+        </div>
       </main>
 
-      {/* ── Footer ── */}
-      <footer
-        style={{
-          flexShrink: 0,
-          height: '72px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-around',
-          padding: '0 32px',
-          backgroundColor: 'white',
-          borderTop: '1px solid #FFF0F5',
-        }}
-      >
-        {/* ホーム（アクティブ） */}
-        <button
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '2px',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: 0,
-          }}
-        >
-          <span style={{ fontSize: '22px' }}>🏠</span>
-          <span style={{ fontSize: '10px', fontWeight: 700, color: '#FF3D87' }}>ホーム</span>
-        </button>
+      {/* ── フッター ── */}
+      <footer style={{ flexShrink: 0, height: '68px', display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: '0 40px 10px', backgroundColor: 'white', borderTop: '1px solid var(--pink-soft)', boxShadow: '0 -6px 24px rgba(255,61,135,0.07)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', flex: 1 }}>
+          <span style={{ fontSize: '1.2rem' }}>🏠</span>
+          <span style={{ fontSize: '0.55rem', fontWeight: 700, color: 'var(--pink-vivid)' }}>ホーム</span>
+        </div>
 
-        {/* FAB */}
-        <Link
-          href="/add"
-          aria-label="記録を追加"
-          style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #FF3D87, #FF8FB8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '28px',
-            color: 'white',
-            textDecoration: 'none',
-            boxShadow: '0 6px 20px rgba(255, 61, 135, 0.45)',
-            marginTop: '-22px',
-            flexShrink: 0,
-          }}
-        >
-          ＋
-        </Link>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Link
+            href="/add"
+            aria-label="記録を追加"
+            style={{ width: '50px', height: '50px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--pink-vivid), #FF8FB8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.45rem', color: 'white', textDecoration: 'none', boxShadow: '0 5px 18px rgba(255,61,135,0.45)', marginTop: '-22px', border: '3px solid var(--cream)', flexShrink: 0 }}
+          >
+            ＋
+          </Link>
+        </div>
 
-        {/* レポート */}
-        <Link
-          href="/report"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '2px',
-            textDecoration: 'none',
-          }}
-        >
-          <span style={{ fontSize: '22px' }}>📊</span>
-          <span style={{ fontSize: '10px', fontWeight: 500, color: '#bbb' }}>レポート</span>
+        <Link href="/report" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', textDecoration: 'none', flex: 1 }}>
+          <span style={{ fontSize: '1.2rem' }}>📊</span>
+          <span style={{ fontSize: '0.55rem', fontWeight: 700, color: 'var(--text-light)' }}>レポート</span>
         </Link>
       </footer>
+
+      {/* ── ハンバーガーメニュー ── */}
+      {menuOpen && (
+        <>
+          <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(45,27,37,0.4)', zIndex: 40 }} />
+          <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, backgroundColor: 'white', borderRadius: '24px 24px 0 0', padding: '16px 0 32px', zIndex: 50, boxShadow: '0 -4px 24px rgba(255,61,135,0.12)' }}>
+            <div style={{ width: '36px', height: '4px', borderRadius: '999px', backgroundColor: 'var(--pink-soft)', margin: '0 auto 20px' }} />
+            <div style={{ padding: '0 24px' }}>
+              <p style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-light)', letterSpacing: '0.1em', margin: '0 0 12px' }}>メニュー</p>
+              <Link href="/oshi/new" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 0', borderBottom: '1px solid var(--pink-soft)', textDecoration: 'none', color: 'var(--text-dark)', fontSize: '15px', fontWeight: 500 }}>
+                <span style={{ fontSize: '20px' }}>💝</span>推しを追加する
+              </Link>
+              <Link href="/upgrade" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 0', borderBottom: '1px solid var(--pink-soft)', textDecoration: 'none', color: 'var(--text-dark)', fontSize: '15px', fontWeight: 500 }}>
+                <span style={{ fontSize: '20px' }}>✨</span>プレミアムにアップグレード
+              </Link>
+              <button onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 0', width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-mid)', fontSize: '15px', fontWeight: 500, fontFamily: font, textAlign: 'left' }}>
+                <span style={{ fontSize: '20px' }}>🚪</span>ログアウト
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

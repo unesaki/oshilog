@@ -25,7 +25,7 @@ export default async function OshiDetailPage({ params }: Props) {
 
   const [{ data: oshi }, { data: expenses }, { data: budget }] = await Promise.all([
     supabase
-      .from('oshis')
+      .from('oshi')
       .select('*')
       .eq('id', id)
       .eq('user_id', user.id)

@@ -15,7 +15,7 @@ export default async function OshiNewPage() {
 
   const [{ count: oshiCount }, { data: subscription }] = await Promise.all([
     supabase
-      .from('oshis')
+      .from('oshi')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id),
     supabase

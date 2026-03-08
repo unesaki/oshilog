@@ -1,8 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --background: #FFF8F9;
-  --foreground: #1a1a1a;
+  /* ── デザイントークン ── */
+  --pink-vivid:  #FF3D87;
+  --pink-mid:    #FF8FB8;
+  --pink-soft:   #FFE4EF;
+  --pink-light:  #FFB6D0;
+  --cream:       #FFF8F9;
+
+  --text-dark:   #2D1B25;
+  --text-mid:    #8A5070;
+  --text-light:  #C49AB0;
+
+  --card-shadow:      0 3px 16px rgba(255, 61, 135, 0.10);
+  --card-shadow-sm:   0 1px 6px  rgba(255, 61, 135, 0.06);
+
+  --gradient-main:   linear-gradient(135deg, #FF3D87, #FF8FB8);
+  --gradient-banner: linear-gradient(135deg, #FF3D87 0%, #FF8FB8 55%, #FFB6D0 100%);
+
+  --background: var(--cream);
+  --foreground: var(--text-dark);
 }
 
 @theme inline {

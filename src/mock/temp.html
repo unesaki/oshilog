@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>oshilog — UI Mockup v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink-soft: #FFE4EF;
+    --pink-mid: #FFB6D0;
+    --pink-vivid: #FF3D87;
+    --cream: #FFF8F9;
+    --text-dark: #2D1B25;
+    --text-mid: #8A5070;
+    --text-light: #C49AB0;
+    --white: #FFFFFF;
+    --card-shadow: 0 3px 16px rgba(255,61,135,0.10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: #EDD8E4;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 80px;
+    gap: 48px;
+  }
+
+  .page-header { text-align: center; }
+  .page-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 2.4rem;
+    color: var(--pink-vivid); letter-spacing: -0.02em; margin-bottom: 6px;
+  }
+  .page-header p { font-size: 0.75rem; color: #A07080; letter-spacing: 0.1em; }
+
+  .screen-label {
+    font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 0.15em; color: #A07080;
+    text-transform: uppercase; margin-bottom: 12px; text-align: center;
+  }
+
+  /* ────────────────────────
+     PHONE FRAME
+     812px tall, flex column
+  ──────────────────────── */
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+
+  .phone {
+    width: 375px; height: 812px;
+    background: var(--cream);
+    border-radius: 44px; overflow: hidden;
+    box-shadow:
+      0 0 0 10px #2D1B25,
+      0 0 0 12px #3D2535,
+      0 32px 80px rgba(45,27,37,0.4);
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  /* notch */
+  .phone::before {
+    content: '';
+    position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 30px;
+    background: #2D1B25;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  /* ── STATUS BAR  44px top padding + ~10px自体 ≈ 54px */
+  .status-bar {
+    padding: 44px 24px 6px;
+    display: flex; justify-content: space-between;
+    font-size: 0.65rem; color: var(--text-mid); font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* ── APP HEADER ~50px */
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 20px 8px;
+    flex-shrink: 0;
+  }
+  .header-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--pink-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; cursor: pointer; position: relative;
+    color: var(--text-mid);
+  }
+  .hamburger { display: flex; flex-direction: column; gap: 3px; }
+  .hamburger span { display: block; width: 14px; height: 2px; background: var(--text-mid); border-radius: 2px; }
+  .app-logo {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 1.25rem;
+    color: var(--pink-vivid); letter-spacing: -0.01em;
+  }
+  .notif-badge {
+    position: absolute; top: -1px; right: -1px;
+    width: 9px; height: 9px;
+    background: var(--pink-vivid); border-radius: 50%;
+    border: 2px solid var(--cream);
+  }
+
+  /* ── BOTTOM NAV ~68px */
+  .bottom-nav {
+    flex-shrink: 0; height: 68px;
+    background: var(--white);
+    border-top: 1px solid var(--pink-soft);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 40px 10px;
+    box-shadow: 0 -6px 24px rgba(255,61,135,0.07);
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+  .nav-icon { font-size: 1.2rem; }
+  .nav-label { font-size: 0.55rem; color: var(--text-light); font-weight: 700; }
+  .nav-item.active .nav-label { color: var(--pink-vivid); }
+  .fab-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .fab {
+    width: 50px; height: 50px;
+    background: linear-gradient(135deg, var(--pink-vivid), #FF8FB8);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.45rem; color: white;
+    box-shadow: 0 5px 18px rgba(255,61,135,0.45);
+    margin-top: -22px; border: 3px solid var(--cream);
+  }
+
+  /* ════════════════════════════════════════
+     HOME — 利用可能領域をflexで均等に埋める
+     812 - 54(status) - 50(header) - 68(nav) = 640px
+  ════════════════════════════════════════ */
+  .home-body {
+    flex: 1;           /* 残り全部使う */
+    display: flex; flex-direction: column;
+    padding: 10px 18px 14px;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* month banner — flex grow */
+  .month-banner {
+    background: linear-gradient(135deg, var(--pink-vivid) 0%, #FF8FB8 55%, #FFB6D0 100%);
+    border-radius: 20px;
+    padding: 0 22px;
+    color: white;
+    position: relative; overflow: hidden;
+    flex: 2.2;          /* バナーは少し大きめ */
+    display: flex; flex-direction: column; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .month-banner::after {
+    content: '🌸';
+    position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 2.8rem; opacity: 0.18;
+  }
+  .mb-label { font-size: 0.64rem; letter-spacing: 0.08em; opacity: 0.85; margin-bottom: 4px; }
+  .mb-total { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  .mb-sub { font-size: 0.62rem; opacity: 0.75; margin-top: 4px; }
+
+  /* section title */
+  .section-title {
+    font-size: 0.67rem; font-weight: 700;
+    color: var(--text-mid); letter-spacing: 0.1em;
+    display: flex; align-items: center; gap: 5px;
+    flex-shrink: 0; margin-bottom: 8px;
+  }
+
+  /* oshi list — 3 cards flex grow equally */
+  .oshi-list {
+    display: flex; flex-direction: column;
+    gap: 7px; margin-bottom: 12px;
+    flex: 3;            /* 3枚のカードで領域を分け合う */
+  }
+
+  .oshi-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 0 14px;
+    box-shadow: var(--card-shadow);
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; position: relative;
+    flex: 1;            /* 3枚均等 */
+  }
+  .oshi-card::after {
+    content: '›';
+    position: absolute; right: 12px;
+    font-size: 1.1rem; color: var(--text-light); font-weight: 300;
+  }
+  .oshi-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+  }
+  .oshi-info { flex: 1; min-width: 0; padding-right: 14px; }
+  .oshi-name { font-size: 0.78rem; font-weight: 700; color: var(--text-dark); margin-bottom: 5px; }
+  .budget-bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .budget-bar-bg { flex: 1; height: 4px; background: var(--pink-soft); border-radius: 99px; overflow: hidden; }
+  .budget-bar-fill { height: 100%; border-radius: 99px; }
+  .budget-text { font-size: 0.55rem; color: var(--text-light); white-space: nowrap; }
+  .oshi-amount { font-size: 0.85rem; font-weight: 700; color: var(--text-dark); flex-shrink: 0; margin-right: 10px; }
+
+  /* recent list — 3 rows flex grow */
+  .recent-list {
+    display: flex; flex-direction: column;
+    gap: 6px;
+    flex: 2.2;          /* バナーと同じ比率で下を埋める */
+  }
+
+  .expense-row {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 0 13px;
+    display: flex; align-items: center; gap: 9px;
+    box-shadow: 0 1px 6px rgba(255,61,135,0.06);
+    flex: 1;            /* 3行均等 */
+  }
+  .expense-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .expense-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+  .expense-name { font-size: 0.74rem; font-weight: 700; color: var(--text-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-meta { font-size: 0.58rem; color: var(--text-light); white-space: nowrap; flex-shrink: 0; }
+  .expense-amount { font-size: 0.78rem; font-weight: 700; color: var(--text-dark); flex-shrink: 0; }
+
+  /* ════════════════════════════════════════
+     ADD EXPENSE — スクロールなし
+     812 - 54(status) - 54(header) - 0(nav) = 704px
+  ════════════════════════════════════════ */
+  .add-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 20px 8px; flex-shrink: 0;
+  }
+  .cancel-btn {
+    font-size: 0.73rem; font-weight: 700; color: var(--text-mid);
+    padding: 6px 12px; background: var(--pink-soft); border-radius: 99px; cursor: pointer;
+  }
+
+  .add-inner {
+    flex: 1; display: flex; flex-direction: column;
+    padding: 4px 20px 20px;
+    gap: 0; overflow: hidden;
+  }
+
+  .add-screen-title {
+    font-size: 0.95rem; font-weight: 700; color: var(--text-dark);
+    margin-bottom: 12px; flex-shrink: 0;
+  }
+
+  /* amount block */
+  .amount-block {
+    background: linear-gradient(135deg, #FF3D87, #FF8FB8);
+    border-radius: 18px; padding: 0 22px;
+    color: white;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 5px 20px rgba(255,61,135,0.28);
+    flex: 2;            /* やや大きく */
+    margin-bottom: 16px;
+  }
+  .amount-block-label { font-size: 0.6rem; opacity: 0.8; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .amount-display { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; }
+  .amount-yen { font-size: 1rem; font-weight: 400; opacity: 0.7; margin-right: 2px; }
+  .amount-edit-hint { font-size: 0.6rem; opacity: 0.7; }
+
+  .form-label { font-size: 0.62rem; font-weight: 700; color: var(--text-mid); letter-spacing: 0.1em; margin-bottom: 7px; flex-shrink: 0; }
+
+  /* oshi row */
+  .form-row { flex: 1.4; display: flex; flex-direction: column; justify-content: center; margin-bottom: 14px; }
+  .oshi-row { display: flex; gap: 12px; }
+  .oshi-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+  .oshi-chip-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; border: 3px solid transparent;
+  }
+  .oshi-chip.selected .oshi-chip-avatar { border-color: var(--pink-vivid); box-shadow: 0 0 0 3px var(--pink-soft); }
+  .oshi-chip-name { font-size: 0.58rem; color: var(--text-mid); font-weight: 700; }
+  .oshi-chip.selected .oshi-chip-name { color: var(--pink-vivid); }
+
+  /* category */
+  .cat-row-wrap { flex: 1.4; display: flex; flex-direction: column; justify-content: center; margin-bottom: 14px; }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-chip {
+    padding: 7px 13px; border-radius: 99px;
+    font-size: 0.68rem; font-weight: 700;
+    background: var(--white); color: var(--text-mid);
+    border: 2px solid var(--pink-soft); cursor: pointer;
+  }
+  .cat-chip.selected {
+    background: var(--pink-vivid); color: white;
+    border-color: var(--pink-vivid);
+    box-shadow: 0 3px 10px rgba(255,61,135,0.3);
+  }
+
+  /* title + memo */
+  .input-section { flex: 2; display: flex; flex-direction: column; justify-content: center; gap: 7px; margin-bottom: 14px; }
+  .input-field {
+    background: var(--white); border-radius: 12px;
+    padding: 0 14px; font-size: 0.77rem;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    border: 2px solid var(--pink-soft); color: var(--text-dark);
+    width: 100%; flex: 1; display: flex; align-items: center;
+  }
+  .input-field.placeholder { color: var(--text-light); }
+
+  /* date */
+  .date-section { flex: 1.2; display: flex; flex-direction: column; justify-content: center; margin-bottom: 14px; }
+  .date-field {
+    background: var(--white); border-radius: 12px;
+    padding: 0 14px; font-size: 0.77rem; font-weight: 700;
+    color: var(--text-dark); border: 2px solid var(--pink-soft);
+    display: flex; align-items: center; justify-content: space-between;
+    flex: 1;
+  }
+  .date-field span { font-size: 0.65rem; color: var(--text-light); }
+
+  /* submit */
+  .submit-btn {
+    background: linear-gradient(135deg, var(--pink-vivid), #FF8FB8);
+    color: white; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: 700; letter-spacing: 0.04em;
+    box-shadow: 0 5px 18px rgba(255,61,135,0.38);
+    cursor: pointer; flex: 1.6;
+  }
+
+  /* ════════════════════════════════════════
+     DETAIL SCREEN
+  ════════════════════════════════════════ */
+  .detail-hero {
+    margin: 0 16px 14px; border-radius: 22px;
+    padding: 20px; color: white;
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .detail-hero::before {
+    content: ''; position: absolute; right: -16px; top: -16px;
+    width: 100px; height: 100px;
+    background: rgba(255,255,255,0.1); border-radius: 50%;
+  }
+  .detail-emoji { font-size: 2.2rem; display: block; margin-bottom: 6px; }
+  .detail-name { font-size: 1.2rem; font-weight: 700; margin-bottom: 2px; }
+  .detail-sub { font-size: 0.62rem; opacity: 0.8; letter-spacing: 0.05em; }
+  .detail-amount { font-size: 1.8rem; font-weight: 700; margin: 3px 0 8px; }
+  .budget-hero-bar-bg { height: 6px; background: rgba(255,255,255,0.25); border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+  .budget-hero-bar-fill { height: 100%; background: white; border-radius: 99px; }
+  .budget-hero-label { font-size: 0.6rem; opacity: 0.78; }
+
+  .detail-scroll { flex: 1; overflow-y: auto; }
+  .detail-scroll::-webkit-scrollbar { display: none; }
+
+  .cat-breakdown {
+    margin: 0 16px 12px; background: var(--white);
+    border-radius: 16px; padding: 14px 16px;
+    box-shadow: var(--card-shadow);
+  }
+  .cat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cat-row:last-child { margin-bottom: 0; }
+  .cat-emoji-ic { font-size: 0.9rem; width: 16px; text-align: center; }
+  .cat-name { font-size: 0.7rem; color: var(--text-mid); font-weight: 700; flex: 1; }
+  .cat-bar-bg { width: 68px; height: 4px; background: var(--pink-soft); border-radius: 99px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 99px; }
+  .cat-amount { font-size: 0.7rem; font-weight: 700; color: var(--text-dark); width: 50px; text-align: right; }
+
+  .history-item {
+    background: var(--white); margin: 0 16px 6px;
+    border-radius: 12px; padding: 11px 13px;
+    display: flex; align-items: center; gap: 9px;
+    box-shadow: 0 2px 8px rgba(255,61,135,0.06);
+  }
+  .history-date { font-size: 0.58rem; color: var(--text-light); font-weight: 700; width: 26px; text-align: center; flex-shrink: 0; }
+  .history-cat {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--pink-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; flex-shrink: 0;
+  }
+  .history-info { flex: 1; min-width: 0; }
+  .history-title { font-size: 0.73rem; font-weight: 700; color: var(--text-dark); }
+  .history-memo-text { font-size: 0.58rem; color: var(--text-light); margin-top: 1px; }
+  .history-amount { font-size: 0.8rem; font-weight: 700; color: var(--text-dark); }
+
+  /* ── LAYOUT ── */
+  .screens-row {
+    display: flex; gap: 32px;
+    align-items: flex-start; flex-wrap: wrap; justify-content: center;
+  }
+  .annotation {
+    background: #2D1B25; color: #FFB6D0;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.05em;
+    padding: 5px 10px; border-radius: 99px;
+    margin-top: 10px; display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>oshilog</h1>
+  <p>UI MOCKUP v4 — BALANCED LAYOUT</p>
+</div>
+
+<div class="screens-row">
+
+  <!-- ══════════════════════════
+       SCREEN 1 : HOME
+  ══════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="screen-label">① ホーム画面</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span>●●● ▲ 🔋</span></div>
+      <div class="app-header">
+        <div class="header-btn"><div class="hamburger"><span></span><span></span><span></span></div></div>
+        <div class="app-logo">oshilog</div>
+        <div class="header-btn">🔔<div class="notif-badge"></div></div>
+      </div>
+
+      <div class="home-body">
+
+        <div class="month-banner">
+          <div class="mb-label">2026年3月の推し活合計</div>
+          <div class="mb-total">¥38,450</div>
+          <div class="mb-sub">先月より ¥4,200 少ないよ ✨</div>
+        </div>
+
+        <div class="section-title">💝 推しごとの今月</div>
+        <div class="oshi-list">
+          <div class="oshi-card">
+            <div class="oshi-avatar" style="background:linear-gradient(135deg,#FFB6C1,#FF69B4);">🐰</div>
+            <div class="oshi-info">
+              <div class="oshi-name">ゆめか</div>
+              <div class="budget-bar-wrap">
+                <div class="budget-bar-bg"><div class="budget-bar-fill" style="width:76%;background:linear-gradient(90deg,#FF3D87,#FF8FB8);"></div></div>
+                <div class="budget-text">15,200 / 20,000円</div>
+              </div>
+            </div>
+            <div class="oshi-amount">¥15,200</div>
+          </div>
+          <div class="oshi-card">
+            <div class="oshi-avatar" style="background:linear-gradient(135deg,#B8E8FF,#5BB8FF);">⭐</div>
+            <div class="oshi-info">
+              <div class="oshi-name">りく</div>
+              <div class="budget-bar-wrap">
+                <div class="budget-bar-bg"><div class="budget-bar-fill" style="width:46%;background:linear-gradient(90deg,#5BB8FF,#B8E8FF);"></div></div>
+                <div class="budget-text">9,250 / 20,000円</div>
+              </div>
+            </div>
+            <div class="oshi-amount">¥9,250</div>
+          </div>
+          <div class="oshi-card">
+            <div class="oshi-avatar" style="background:linear-gradient(135deg,#C8F0D4,#4CC47A);">🌿</div>
+            <div class="oshi-info">
+              <div class="oshi-name">あおい</div>
+              <div class="budget-bar-wrap">
+                <div class="budget-bar-bg"><div class="budget-bar-fill" style="width:27%;background:linear-gradient(90deg,#4CC47A,#C8F0D4);"></div></div>
+                <div class="budget-text">4,000 / 15,000円</div>
+              </div>
+            </div>
+            <div class="oshi-amount">¥4,000</div>
+          </div>
+        </div>
+
+        <div class="section-title">🕐 最近の記録</div>
+        <div class="recent-list">
+          <div class="expense-row">
+            <div class="expense-dot" style="background:#FF3D87;"></div>
+            <div class="expense-info">
+              <div class="expense-name">アクリルスタンド</div>
+              <div class="expense-meta">ゆめか · 3/6</div>
+            </div>
+            <div class="expense-amount">¥2,800</div>
+          </div>
+          <div class="expense-row">
+            <div class="expense-dot" style="background:#5BB8FF;"></div>
+            <div class="expense-info">
+              <div class="expense-name">配信チケット</div>
+              <div class="expense-meta">りく · 3/5</div>
+            </div>
+            <div class="expense-amount">¥3,300</div>
+          </div>
+          <div class="expense-row">
+            <div class="expense-dot" style="background:#FF3D87;"></div>
+            <div class="expense-info">
+              <div class="expense-name">さいたまライブ遠征</div>
+              <div class="expense-meta">ゆめか · 3/3</div>
+            </div>
+            <div class="expense-amount">¥8,500</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active"><div class="nav-icon">🏠</div><div class="nav-label">ホーム</div></div>
+        <div class="fab-wrap"><div class="fab">＋</div></div>
+        <div class="nav-item"><div class="nav-icon">📊</div><div class="nav-label">レポート</div></div>
+      </div>
+    </div>
+    <div class="annotation">スクロールなし · 余白なし ✅</div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 2 : ADD EXPENSE
+  ══════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="screen-label">② 支出記録画面</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span>●●● ▲ 🔋</span></div>
+      <div class="add-header">
+        <div class="cancel-btn">✕ キャンセル</div>
+        <div class="app-logo">oshilog</div>
+        <div style="width:88px;"></div>
+      </div>
+
+      <div class="add-inner">
+        <div class="add-screen-title">支出を記録する</div>
+
+        <!-- amount -->
+        <div class="amount-block">
+          <div>
+            <div class="amount-block-label">金額</div>
+            <div class="amount-display"><span class="amount-yen">¥</span>3,800</div>
+          </div>
+          <div class="amount-edit-hint">タップして入力 ›</div>
+        </div>
+
+        <!-- oshi -->
+        <div class="form-row">
+          <div class="form-label">推しを選ぶ</div>
+          <div class="oshi-row">
+            <div class="oshi-chip selected">
+              <div class="oshi-chip-avatar" style="background:linear-gradient(135deg,#FFB6C1,#FF69B4);">🐰</div>
+              <div class="oshi-chip-name">ゆめか</div>
+            </div>
+            <div class="oshi-chip">
+              <div class="oshi-chip-avatar" style="background:linear-gradient(135deg,#B8E8FF,#5BB8FF);">⭐</div>
+              <div class="oshi-chip-name">りく</div>
+            </div>
+            <div class="oshi-chip">
+              <div class="oshi-chip-avatar" style="background:linear-gradient(135deg,#C8F0D4,#4CC47A);">🌿</div>
+              <div class="oshi-chip-name">あおい</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- category -->
+        <div class="cat-row-wrap">
+          <div class="form-label">カテゴリ</div>
+          <div class="cat-chips">
+            <div class="cat-chip">🧸 グッズ</div>
+            <div class="cat-chip selected">🎫 チケット</div>
+            <div class="cat-chip">📺 配信</div>
+            <div class="cat-chip">📸 写真集</div>
+            <div class="cat-chip">✨ その他</div>
+          </div>
+        </div>
+
+        <!-- title + memo -->
+        <div class="input-section">
+          <div class="form-label">タイトル・メモ</div>
+          <div class="input-field" style="font-weight:700;">さいたまライブ遠征</div>
+          <div class="input-field placeholder">ひとことメモ（任意）</div>
+        </div>
+
+        <!-- date -->
+        <div class="date-section">
+          <div class="form-label">日付</div>
+          <div class="date-field">2026年3月6日（土）<span>変更 ›</span></div>
+        </div>
+
+        <!-- submit -->
+        <div class="submit-btn">記録する 🌸</div>
+      </div>
+
+    </div>
+    <div class="annotation">スクロールなし · 余白なし ✅</div>
+  </div>
+
+  <!-- ══════════════════════════
+       SCREEN 3 : OSHI DETAIL
+  ══════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="screen-label">③ 推し詳細画面</div>
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span>●●● ▲ 🔋</span></div>
+      <div class="app-header">
+        <div class="header-btn" style="font-size:0.85rem;font-weight:700;color:var(--text-mid);">←</div>
+        <div class="app-logo">oshilog</div>
+        <div class="header-btn">🔔</div>
+      </div>
+
+      <div class="detail-hero" style="background:linear-gradient(135deg,#FF3D87,#FF8FB8,#FFB6D0);">
+        <span class="detail-emoji">🐰</span>
+        <div class="detail-name">ゆめか</div>
+        <div class="detail-sub">2026年3月の合計</div>
+        <div class="detail-amount">¥15,200</div>
+        <div class="budget-hero-bar-bg"><div class="budget-hero-bar-fill" style="width:76%;"></div></div>
+        <div class="budget-hero-label">予算 ¥20,000 まで残り ¥4,800</div>
+      </div>
+
+      <div class="detail-scroll">
+        <div style="padding:0 16px;margin-bottom:8px;">
+          <div class="section-title">📊 カテゴリ内訳</div>
+        </div>
+        <div class="cat-breakdown">
+          <div class="cat-row">
+            <div class="cat-emoji-ic">🎫</div><div class="cat-name">チケット・遠征</div>
+            <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:80%;background:linear-gradient(90deg,#FF3D87,#FF8FB8);"></div></div>
+            <div class="cat-amount">¥8,500</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-emoji-ic">🧸</div><div class="cat-name">グッズ</div>
+            <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:42%;background:linear-gradient(90deg,#FF8FB8,#FFB6D0);"></div></div>
+            <div class="cat-amount">¥4,400</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-emoji-ic">📺</div><div class="cat-name">配信・サブスク</div>
+            <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:22%;background:linear-gradient(90deg,#FFB6D0,#FFE4EF);"></div></div>
+            <div class="cat-amount">¥2,300</div>
+          </div>
+        </div>
+
+        <div style="padding:0 16px;margin-bottom:8px;margin-top:12px;">
+          <div class="section-title">📝 支出履歴</div>
+        </div>
+        <div class="history-item">
+          <div class="history-date">3/6</div>
+          <div class="history-cat">🧸</div>
+          <div class="history-info"><div class="history-title">アクリルスタンド</div><div class="history-memo-text">推しの新作！！</div></div>
+          <div class="history-amount">¥2,800</div>
+        </div>
+        <div class="history-item">
+          <div class="history-date">3/3</div>
+          <div class="history-cat">🎫</div>
+          <div class="history-info"><div class="history-title">さいたまライブ遠征</div><div class="history-memo-text">最高だった🎤</div></div>
+          <div class="history-amount">¥8,500</div>
+        </div>
+        <div class="history-item">
+          <div class="history-date">3/1</div>
+          <div class="history-cat">📺</div>
+          <div class="history-info"><div class="history-title">3月配信チケット</div><div class="history-memo-text"></div></div>
+          <div class="history-amount">¥1,500</div>
+        </div>
+        <div class="history-item">
+          <div class="history-date">2/28</div>
+          <div class="history-cat">🧸</div>
+          <div class="history-info"><div class="history-title">缶バッジセット</div><div class="history-memo-text">コンプできた✨</div></div>
+          <div class="history-amount">¥1,600</div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active"><div class="nav-icon">🏠</div><div class="nav-label">ホーム</div></div>
+        <div class="fab-wrap"><div class="fab">＋</div></div>
+        <div class="nav-item"><div class="nav-icon">📊</div><div class="nav-label">レポート</div></div>
+      </div>
+    </div>
+    <div class="annotation">ヒーロー固定 · 履歴スクロール</div>
+  </div>
+
+</div>
+</body>
+</html>

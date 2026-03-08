@@ -52,8 +52,8 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
     try {
       const supabase = createClient()
 
-      const { data: newOshi, error } = await supabase
-        .from('oshis')
+      const { data: newOshi, error: oshiError } = await supabase
+        .from('oshi')
         .insert({
           user_id: userId,
           name: name.trim(),
@@ -65,20 +65,26 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
         .select()
         .single()
 
-      if (error || !newOshi) throw error
+      if (oshiError) {
+        console.error('[oshi insert error]', oshiError)
+        throw oshiError
+      }
+      if (!newOshi) throw new Error('推しデータの取得に失敗しました')
 
       if (budgetStr && parseInt(budgetStr) > 0) {
-        await supabase.from('budgets').insert({
+        const { error: budgetError } = await supabase.from('budgets').insert({
           user_id: userId,
           oshi_id: newOshi.id,
           amount: parseInt(budgetStr),
           year_month: yearMonth,
         })
+        if (budgetError) console.error('[budget insert error]', budgetError)
       }
 
       showToast('推しを登録したよ🌸')
       setTimeout(() => router.push('/'), 800)
-    } catch {
+    } catch (err) {
+      console.error('[handleSubmit error]', err)
       showToast('保存できなかったよ… もう一度試してね', true)
       setSubmitting(false)
     }

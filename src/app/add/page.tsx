@@ -11,7 +11,7 @@ export default async function AddPage() {
   if (!user) redirect('/login')
 
   const { data: oshis } = await supabase
-    .from('oshis')
+    .from('oshi')
     .select('*')
     .eq('user_id', user.id)
     .order('sort_order')

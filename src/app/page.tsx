@@ -31,7 +31,7 @@ export default async function Home() {
     { data: budgets },
   ] = await Promise.all([
     supabase
-      .from('oshis')
+      .from('oshi')
       .select('*')
       .eq('user_id', user.id)
       .order('sort_order'),

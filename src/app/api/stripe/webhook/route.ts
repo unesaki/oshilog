@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
-import { createClient } from '@/lib/supabase/server'
 import type Stripe from 'stripe'
 
-// Next.js はデフォルトで body を parse するため無効化
-export const config = { api: { bodyParser: false } }
+/**
+ * Webhook は Cookie/Session を持たないため、Service Role クライアントを使う。
+ * RLS をバイパスして subscriptions テーブルを更新する。
+ */
+function getAdminClient() {
+  return createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+}
 
 export async function POST(request: NextRequest) {
   const body = await request.text()
@@ -22,7 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
-  const supabase = await createClient()
+  const supabase = getAdminClient()
 
   try {
     switch (event.type) {
@@ -38,15 +46,13 @@ export async function POST(request: NextRequest) {
             ? session.subscription
             : session.subscription?.id
 
-        // サブスクリプションの期間終了日を取得
         let periodEnd: string | null = null
         if (subId) {
           const sub = await stripe.subscriptions.retrieve(subId)
           periodEnd = new Date(sub.current_period_end * 1000).toISOString()
         }
 
-        // upsert: レコードがなければ作成、あれば更新
-        await supabase.from('subscriptions').upsert(
+        const { error } = await supabase.from('subscriptions').upsert(
           {
             user_id: userId,
             stripe_customer_id: customerId ?? null,
@@ -57,6 +63,7 @@ export async function POST(request: NextRequest) {
           },
           { onConflict: 'user_id' }
         )
+        if (error) console.error('[webhook] upsert error', error)
         break
       }
 
@@ -65,7 +72,7 @@ export async function POST(request: NextRequest) {
         const customerId =
           typeof sub.customer === 'string' ? sub.customer : sub.customer.id
 
-        await supabase
+        const { error } = await supabase
           .from('subscriptions')
           .update({
             status: 'canceled',
@@ -74,6 +81,7 @@ export async function POST(request: NextRequest) {
             current_period_end: null,
           })
           .eq('stripe_customer_id', customerId)
+        if (error) console.error('[webhook] update error', error)
         break
       }
 
@@ -84,7 +92,7 @@ export async function POST(request: NextRequest) {
         const periodEnd = new Date(sub.current_period_end * 1000).toISOString()
         const isActive = sub.status === 'active'
 
-        await supabase
+        const { error } = await supabase
           .from('subscriptions')
           .update({
             status: sub.status,
@@ -92,11 +100,11 @@ export async function POST(request: NextRequest) {
             current_period_end: periodEnd,
           })
           .eq('stripe_customer_id', customerId)
+        if (error) console.error('[webhook] update error', error)
         break
       }
 
       default:
-        // 未処理イベントは無視
         break
     }
   } catch (err) {

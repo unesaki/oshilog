@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -18,13 +18,18 @@ const CATEGORIES: { value: Category; label: string; emoji: string }[] = [
 
 const NUMPAD: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok']
 
+function getLocalDateString(): string {
+  return new Date().toLocaleDateString('sv')
+}
+
+const WEEK_DAYS = ['日', '月', '火', '水', '木', '金', '土']
+
 type Props = { userId: string; oshis: Oshi[] }
 
 const font = 'var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif'
 
 export default function AddExpenseClient({ userId, oshis }: Props) {
   const router = useRouter()
-  const today = new Date().toISOString().split('T')[0]
 
   const [amountStr, setAmountStr] = useState('0')
   const [numpadOpen, setNumpadOpen] = useState(false)
@@ -32,7 +37,7 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
   const [category, setCategory] = useState<Category>('goods')
   const [title, setTitle] = useState('')
   const [memo, setMemo] = useState('')
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(getLocalDateString)
   const [submitting, setSubmitting] = useState(false)
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null)
 
@@ -85,24 +90,22 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
 
   function formatDate(d: string) {
     const [y, m, day] = d.split('-')
-    return `${y}年${parseInt(m)}月${parseInt(day)}日`
+    const dateObj = new Date(parseInt(y), parseInt(m) - 1, parseInt(day))
+    const week = WEEK_DAYS[dateObj.getDay()]
+    return `${y}年${parseInt(m)}月${parseInt(day)}日（${week}）`
   }
 
-  // ── 空状態 ──────────────────────────────────────────────────────
   if (oshis.length === 0) {
     return (
-      <div style={{ height: '100svh', display: 'flex', flexDirection: 'column', backgroundColor: '#FFF8F9', fontFamily: font }}>
+      <div style={{ height: '100svh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--cream)', fontFamily: font }}>
         <PageHeader onCancel={() => router.push('/')} />
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px' }}>
-          <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '40px 32px', textAlign: 'center', boxShadow: '0 4px 24px rgba(255,61,135,0.10)', width: '100%', maxWidth: '320px' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '40px 32px', textAlign: 'center', boxShadow: 'var(--card-shadow)', width: '100%', maxWidth: '320px' }}>
             <p style={{ fontSize: '52px', margin: '0 0 16px', lineHeight: 1 }}>🌸</p>
-            <p style={{ fontSize: '14px', color: '#999', margin: '0 0 28px', lineHeight: 1.7 }}>
+            <p style={{ fontSize: '14px', color: 'var(--text-mid)', margin: '0 0 28px', lineHeight: 1.7 }}>
               まだ推しが登録されていないよ🌸<br />追加してみよう！
             </p>
-            <Link
-              href="/oshi/new"
-              style={{ display: 'inline-block', padding: '13px 32px', borderRadius: '999px', background: 'linear-gradient(135deg, #FF3D87, #FF8FB8)', color: 'white', fontSize: '14px', fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 16px rgba(255,61,135,0.35)' }}
-            >
+            <Link href="/oshi/new" style={{ display: 'inline-block', padding: '13px 32px', borderRadius: '999px', background: 'var(--gradient-main)', color: 'white', fontSize: '14px', fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 16px rgba(255,61,135,0.35)' }}>
               推しを追加する
             </Link>
           </div>
@@ -111,223 +114,128 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
     )
   }
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    height: '46px',
-    borderRadius: '12px',
-    border: '1.5px solid #FFE4EF',
-    backgroundColor: 'white',
-    padding: '0 14px',
-    fontSize: '14px',
-    color: '#333',
-    fontFamily: font,
-    outline: 'none',
-    boxSizing: 'border-box',
-  }
-
-  // ── メイン ──────────────────────────────────────────────────────
   return (
-    <div style={{ height: '100svh', display: 'flex', flexDirection: 'column', backgroundColor: '#FFF8F9', fontFamily: font }}>
+    <div style={{ height: '100svh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--cream)', fontFamily: font }}>
       <PageHeader onCancel={() => router.push('/')} />
 
-      <main style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '14px 16px 20px', gap: '10px' }}>
+      {/* ── フォームエリア ── */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '4px 20px 20px' }}>
         {/* 画面タイトル */}
-        <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#333', flexShrink: 0 }}>
+        <p style={{ margin: 0, marginBottom: '12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-dark)', flexShrink: 0 }}>
           支出を記録する
-        </h2>
+        </p>
 
-        {/* 金額ブロック */}
+        {/* 金額ブロック：flex: 2 */}
         <button
           onClick={() => setNumpadOpen(true)}
-          style={{
-            flexShrink: 0,
-            height: '84px',
-            borderRadius: '18px',
-            background: 'linear-gradient(135deg, #FF3D87 0%, #FF8FB8 100%)',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '0 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-start',
-            justifyContent: 'center',
-            gap: '2px',
-            boxShadow: '0 4px 20px rgba(255,61,135,0.30)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
+          style={{ flex: 2, borderRadius: '18px', background: 'linear-gradient(135deg, var(--pink-vivid), #FF8FB8)', border: 'none', cursor: 'pointer', padding: '0 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 5px 20px rgba(255,61,135,0.28)', marginBottom: '16px', minHeight: 0 }}
         >
-          <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.85)', fontWeight: 500 }}>金額</span>
-          <span style={{ fontSize: '36px', fontWeight: 700, color: 'white', letterSpacing: '-1px', lineHeight: 1.1 }}>
-            ¥{amount.toLocaleString('ja-JP')}
-          </span>
-          {/* 🌸 decoration */}
-          <span style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', fontSize: '70px', opacity: 0.15, pointerEvents: 'none', userSelect: 'none', lineHeight: 1 }}>
-            🌸
-          </span>
+          <div>
+            <p style={{ margin: 0, marginBottom: '4px', fontSize: '0.6rem', color: 'rgba(255,255,255,0.8)', letterSpacing: '0.08em' }}>金額</p>
+            <p style={{ margin: 0, fontSize: '2.2rem', fontWeight: 700, color: 'white', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1rem', fontWeight: 400, opacity: 0.7, marginRight: '2px' }}>¥</span>
+              {amount.toLocaleString('ja-JP')}
+            </p>
+          </div>
+          <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>タップして入力 ›</span>
         </button>
 
-        {/* 推し選択 */}
-        <div
-          style={{ flexShrink: 0, display: 'flex', gap: '10px', overflowX: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
-        >
-          {oshis.map((oshi) => {
-            const selected = selectedOshiId === oshi.id
-            return (
-              <button
-                key={oshi.id}
-                onClick={() => setSelectedOshiId(oshi.id)}
-                style={{
-                  flexShrink: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '8px 10px',
-                  borderRadius: '16px',
-                  backgroundColor: 'white',
-                  border: selected ? '2px solid #FF3D87' : '2px solid transparent',
-                  boxShadow: selected
-                    ? '0 0 0 3px rgba(255,61,135,0.15), 0 2px 10px rgba(0,0,0,0.06)'
-                    : '0 2px 10px rgba(0,0,0,0.06)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  minWidth: '64px',
-                }}
-              >
-                <div
-                  style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '22px',
-                    background: `radial-gradient(circle, ${oshi.color || '#FF3D87'}55, ${oshi.color || '#FF3D87'}18)`,
-                  }}
+        {/* 推し選択：flex: 1.4 */}
+        <div style={{ flex: 1.4, display: 'flex', flexDirection: 'column', justifyContent: 'center', marginBottom: '14px', minHeight: 0 }}>
+          <p style={{ margin: 0, marginBottom: '7px', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>推しを選ぶ</p>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {oshis.map((oshi) => {
+              const selected = selectedOshiId === oshi.id
+              return (
+                <button key={oshi.id} onClick={() => setSelectedOshiId(oshi.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: font }}>
+                  <div
+                    style={{
+                      width: '44px', height: '44px', borderRadius: '50%',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '1.25rem',
+                      background: `radial-gradient(circle, ${oshi.color || 'var(--pink-vivid)'}55, ${oshi.color || 'var(--pink-vivid)'})`,
+                      border: selected ? '3px solid var(--pink-vivid)' : '3px solid transparent',
+                      boxShadow: selected ? '0 0 0 3px var(--pink-soft)' : 'none',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {oshi.icon_emoji}
+                  </div>
+                  <span style={{ fontSize: '0.58rem', fontWeight: 700, color: selected ? 'var(--pink-vivid)' : 'var(--text-mid)' }}>
+                    {oshi.name}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* カテゴリ：flex: 1.4 */}
+        <div style={{ flex: 1.4, display: 'flex', flexDirection: 'column', justifyContent: 'center', marginBottom: '14px', minHeight: 0 }}>
+          <p style={{ margin: 0, marginBottom: '7px', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>カテゴリ</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {CATEGORIES.map((cat) => {
+              const active = category === cat.value
+              return (
+                <button
+                  key={cat.value}
+                  onClick={() => setCategory(cat.value)}
+                  style={{ padding: '7px 13px', borderRadius: '99px', fontSize: '0.68rem', fontWeight: 700, fontFamily: font, backgroundColor: active ? 'var(--pink-vivid)' : 'white', color: active ? 'white' : 'var(--text-mid)', border: `2px solid ${active ? 'var(--pink-vivid)' : 'var(--pink-soft)'}`, cursor: 'pointer', boxShadow: active ? '0 3px 10px rgba(255,61,135,0.3)' : 'none', transition: 'all 0.15s ease' }}
                 >
-                  {oshi.icon_emoji}
-                </div>
-                <span style={{ fontSize: '11px', fontWeight: selected ? 700 : 500, color: selected ? '#FF3D87' : '#666', maxWidth: '60px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {oshi.name}
-                </span>
-              </button>
-            )
-          })}
+                  {cat.emoji} {cat.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        {/* カテゴリ */}
-        <div
-          style={{ flexShrink: 0, display: 'flex', gap: '6px', overflowX: 'auto', scrollbarWidth: 'none' } as React.CSSProperties}
-        >
-          {CATEGORIES.map((cat) => {
-            const active = category === cat.value
-            return (
-              <button
-                key={cat.value}
-                onClick={() => setCategory(cat.value)}
-                style={{
-                  flexShrink: 0,
-                  height: '34px',
-                  padding: '0 12px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: active ? 700 : 500,
-                  fontFamily: font,
-                  backgroundColor: active ? '#FF3D87' : '#FFF0F5',
-                  color: active ? 'white' : '#FF3D87',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {cat.emoji} {cat.label}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* タイトル */}
-        <input
-          style={inputStyle}
-          placeholder="何を買った？（必須）"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-
-        {/* メモ */}
-        <input
-          style={inputStyle}
-          placeholder="ひとことメモ（任意）"
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-        />
-
-        {/* 日付 */}
-        <div
-          style={{ flexShrink: 0, height: '46px', borderRadius: '12px', border: '1.5px solid #FFE4EF', backgroundColor: 'white', padding: '0 14px', display: 'flex', alignItems: 'center', gap: '8px', position: 'relative', cursor: 'pointer', overflow: 'hidden' }}
-        >
-          <span style={{ fontSize: '16px' }}>📅</span>
-          <span style={{ fontSize: '14px', color: '#333', flex: 1 }}>{formatDate(date)}</span>
-          <span style={{ fontSize: '12px', color: '#FF3D87' }}>変更</span>
+        {/* タイトル・メモ：flex: 2 */}
+        <div style={{ flex: 2, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '7px', marginBottom: '14px', minHeight: 0 }}>
+          <p style={{ margin: 0, fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>タイトル・メモ</p>
           <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none' }}
+            placeholder="何を買った？（必須）"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', fontWeight: title ? 700 : 400, color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
+          />
+          <input
+            placeholder="ひとことメモ（任意）"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
           />
         </div>
 
-        {/* スペーサー */}
-        <div style={{ flex: 1, minHeight: 0 }} />
+        {/* 日付：flex: 1.2 */}
+        <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', justifyContent: 'center', marginBottom: '14px', minHeight: 0 }}>
+          <p style={{ margin: 0, marginBottom: '7px', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>日付</p>
+          <div style={{ flex: 1, borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', overflow: 'hidden', cursor: 'pointer', minHeight: '44px' }}>
+            <span style={{ fontSize: '0.77rem', fontWeight: 700, color: 'var(--text-dark)' }}>{formatDate(date)}</span>
+            <span style={{ fontSize: '0.65rem', color: 'var(--text-light)' }}>変更 ›</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none' }} />
+          </div>
+        </div>
 
-        {/* 記録するボタン */}
+        {/* 記録するボタン：flex: 1.6 */}
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          style={{
-            flexShrink: 0,
-            height: '54px',
-            borderRadius: '14px',
-            border: 'none',
-            cursor: submitting ? 'not-allowed' : 'pointer',
-            background: submitting
-              ? 'linear-gradient(135deg, #ffb6d0, #ffd6e7)'
-              : 'linear-gradient(135deg, #FF3D87, #FF8FB8)',
-            color: 'white',
-            fontSize: '16px',
-            fontWeight: 700,
-            fontFamily: font,
-            boxShadow: submitting ? 'none' : '0 4px 18px rgba(255,61,135,0.38)',
-            transition: 'all 0.2s ease',
-            letterSpacing: '0.02em',
-          }}
+          style={{ flex: 1.6, borderRadius: '14px', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer', background: submitting ? 'linear-gradient(135deg, #ffb6d0, #ffd6e7)' : 'linear-gradient(135deg, var(--pink-vivid), #FF8FB8)', color: 'white', fontSize: '0.9rem', fontWeight: 700, fontFamily: font, letterSpacing: '0.04em', boxShadow: submitting ? 'none' : '0 5px 18px rgba(255,61,135,0.38)', transition: 'all 0.2s ease', minHeight: '48px' }}
         >
           {submitting ? '保存中…' : '記録する 🌸'}
         </button>
-      </main>
+      </div>
 
       {/* ── 数値入力モーダル ── */}
       {numpadOpen && (
-        <div
-          onClick={() => setNumpadOpen(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-end', zIndex: 50 }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ backgroundColor: 'white', borderRadius: '24px 24px 0 0', padding: '20px 20px 36px', width: '100%', fontFamily: font }}
-          >
-            {/* 金額表示 */}
+        <div onClick={() => setNumpadOpen(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-end', zIndex: 50 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'white', borderRadius: '24px 24px 0 0', padding: '20px 20px 36px', width: '100%', fontFamily: font }}>
             <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-              <p style={{ fontSize: '11px', color: '#aaa', margin: '0 0 4px' }}>金額を入力</p>
-              <p style={{ fontSize: '40px', fontWeight: 700, color: '#333', margin: 0, letterSpacing: '-1px' }}>
+              <p style={{ fontSize: '11px', color: 'var(--text-light)', margin: '0 0 4px' }}>金額を入力</p>
+              <p style={{ fontSize: '40px', fontWeight: 700, color: 'var(--text-dark)', margin: 0, letterSpacing: '-1px' }}>
                 ¥{amount.toLocaleString('ja-JP')}
               </p>
             </div>
-
-            {/* ナンパッドグリッド */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
               {NUMPAD.map((key) => {
                 const isOk = key === 'ok'
@@ -336,19 +244,7 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
                   <button
                     key={key}
                     onClick={() => handleNumpad(key)}
-                    style={{
-                      height: '58px',
-                      borderRadius: '14px',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: isOk ? '20px' : isDel ? '18px' : '22px',
-                      fontWeight: 700,
-                      fontFamily: font,
-                      backgroundColor: isOk ? '#FF3D87' : isDel ? '#FFF0F5' : '#F8F8F8',
-                      color: isOk ? 'white' : isDel ? '#FF3D87' : '#333',
-                      boxShadow: isOk ? '0 4px 14px rgba(255,61,135,0.30)' : 'none',
-                      transition: 'opacity 0.1s',
-                    }}
+                    style={{ height: '58px', borderRadius: '14px', border: 'none', cursor: 'pointer', fontSize: isOk ? '20px' : isDel ? '18px' : '22px', fontWeight: 700, fontFamily: font, backgroundColor: isOk ? 'var(--pink-vivid)' : isDel ? 'var(--pink-soft)' : '#F8F8F8', color: isOk ? 'white' : isDel ? 'var(--pink-vivid)' : 'var(--text-dark)', boxShadow: isOk ? '0 4px 14px rgba(255,61,135,0.30)' : 'none' }}
                   >
                     {isOk ? '✓' : isDel ? '⌫' : key}
                   </button>
@@ -361,25 +257,7 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
 
       {/* ── トースト ── */}
       {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '72px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            backgroundColor: toast.err ? '#ff4d4d' : '#FF3D87',
-            color: 'white',
-            padding: '10px 22px',
-            borderRadius: '999px',
-            fontSize: '13px',
-            fontWeight: 600,
-            fontFamily: font,
-            boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
-            whiteSpace: 'nowrap',
-            zIndex: 100,
-            pointerEvents: 'none',
-          }}
-        >
+        <div style={{ position: 'fixed', top: '72px', left: '50%', transform: 'translateX(-50%)', backgroundColor: toast.err ? '#ff4d4d' : 'var(--pink-vivid)', color: 'white', padding: '10px 22px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, fontFamily: font, boxShadow: '0 4px 20px rgba(0,0,0,0.18)', whiteSpace: 'nowrap', zIndex: 100, pointerEvents: 'none' }}>
           {toast.msg}
         </div>
       )}
@@ -389,54 +267,17 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
 
 function PageHeader({ onCancel }: { onCancel: () => void }) {
   return (
-    <header
-      style={{
-        flexShrink: 0,
-        height: '60px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 20px',
-        backgroundColor: 'white',
-        borderBottom: '1px solid #FFF0F5',
-      }}
-    >
+    <header style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 20px 8px', backgroundColor: 'white' }}>
       <button
         onClick={onCancel}
-        style={{
-          height: '34px',
-          padding: '0 14px',
-          borderRadius: '999px',
-          backgroundColor: '#FFE4EF',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: '13px',
-          fontWeight: 600,
-          color: '#FF3D87',
-          fontFamily: 'var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-        }}
+        style={{ height: '34px', padding: '0 12px', borderRadius: '99px', backgroundColor: 'var(--pink-soft)', border: 'none', cursor: 'pointer', fontSize: '0.73rem', fontWeight: 700, color: 'var(--text-mid)', fontFamily: 'var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif', display: 'flex', alignItems: 'center', gap: '4px' }}
       >
         ✕ キャンセル
       </button>
-
-      <h1
-        style={{
-          fontFamily: 'var(--font-playfair)',
-          fontStyle: 'italic',
-          fontSize: '24px',
-          color: '#FF3D87',
-          margin: 0,
-          lineHeight: 1,
-        }}
-      >
+      <span style={{ fontFamily: 'var(--font-playfair)', fontStyle: 'italic', fontSize: '1.25rem', color: 'var(--pink-vivid)', letterSpacing: '-0.01em' }}>
         oshilog
-      </h1>
-
-      {/* 右端の空白（中央揃え用） */}
-      <div style={{ width: '90px' }} />
+      </span>
+      <div style={{ width: '88px' }} />
     </header>
   )
 }
