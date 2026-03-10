@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import type { Oshi } from '@/types'
+import {
+  sanitizeText,
+  validateAmount,
+  validateExpenseTitle,
+  validateMemo,
+  validateDate,
+} from '@/lib/validate'
 
 type Category = 'goods' | 'ticket' | 'streaming' | 'photobook' | 'other'
 
@@ -40,6 +47,7 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
   const [date, setDate] = useState(getLocalDateString)
   const [submitting, setSubmitting] = useState(false)
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   const amount = parseInt(amountStr) || 0
 
@@ -48,24 +56,64 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
     setTimeout(() => setToast(null), 2500)
   }
 
+  function setFieldError(field: string, msg: string | null) {
+    setErrors((prev) => {
+      const next = { ...prev }
+      if (msg) next[field] = msg
+      else delete next[field]
+      return next
+    })
+  }
+
   function handleNumpad(key: string) {
     if (key === 'del') {
       setAmountStr((s) => (s.length <= 1 ? '0' : s.slice(0, -1)))
     } else if (key === 'ok') {
-      setNumpadOpen(false)
+      const err = validateAmount(amount)
+      setFieldError('amount', err)
+      if (!err) setNumpadOpen(false)
     } else {
       setAmountStr((s) => {
-        if (s === '0') return key
-        if (s.length >= 8) return s
-        return s + key
+        const next = s === '0' ? key : s + key
+        // 上限超えは入力を弾く
+        if (parseInt(next) > 9_999_999) return s
+        return next
       })
     }
   }
 
+  function handleTitleChange(value: string) {
+    const sanitized = sanitizeText(value)
+    setTitle(sanitized)
+    setFieldError('title', validateExpenseTitle(sanitized))
+  }
+
+  function handleMemoChange(value: string) {
+    const sanitized = sanitizeText(value)
+    setMemo(sanitized)
+    setFieldError('memo', validateMemo(sanitized))
+  }
+
+  function handleDateChange(value: string) {
+    setDate(value)
+    setFieldError('date', validateDate(value))
+  }
+
   async function handleSubmit() {
-    if (amount === 0) { showToast('金額を入力してね 💰', true); return }
-    if (!title.trim()) { showToast('タイトルを入力してね ✏️', true); return }
-    if (!selectedOshiId) { showToast('推しを選んでね 💝', true); return }
+    const amountErr = validateAmount(amount)
+    const titleErr  = validateExpenseTitle(title)
+    const memoErr   = validateMemo(memo)
+    const dateErr   = validateDate(date)
+    const oshiErr   = selectedOshiId ? null : '推しを選んでね'
+
+    const newErrors: Record<string, string> = {}
+    if (amountErr) newErrors.amount = amountErr
+    if (titleErr)  newErrors.title  = titleErr
+    if (memoErr)   newErrors.memo   = memoErr
+    if (dateErr)   newErrors.date   = dateErr
+    if (oshiErr)   newErrors.oshi   = oshiErr
+    setErrors(newErrors)
+    if (Object.keys(newErrors).length > 0) return
 
     setSubmitting(true)
     try {
@@ -75,14 +123,15 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
         oshi_id: selectedOshiId,
         amount,
         category,
-        title: title.trim(),
-        memo: memo.trim() || null,
+        title: sanitizeText(title),
+        memo: sanitizeText(memo) || null,
         spent_at: date,
       })
       if (error) throw error
       showToast('記録したよ🌸')
       setTimeout(() => router.push('/'), 800)
-    } catch {
+    } catch (err) {
+      console.error('[expense insert error]', err)
       showToast('保存できなかったよ… もう一度試してね', true)
       setSubmitting(false)
     }
@@ -126,23 +175,31 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
         </p>
 
         {/* 金額ブロック：flex: 2 */}
-        <button
-          onClick={() => setNumpadOpen(true)}
-          style={{ flex: 2, borderRadius: '18px', background: 'linear-gradient(135deg, var(--pink-vivid), #FF8FB8)', border: 'none', cursor: 'pointer', padding: '0 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 5px 20px rgba(255,61,135,0.28)', marginBottom: '16px', minHeight: 0 }}
-        >
-          <div>
-            <p style={{ margin: 0, marginBottom: '4px', fontSize: '0.6rem', color: 'rgba(255,255,255,0.8)', letterSpacing: '0.08em' }}>金額</p>
-            <p style={{ margin: 0, fontSize: '2.2rem', fontWeight: 700, color: 'white', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
-              <span style={{ fontSize: '1rem', fontWeight: 400, opacity: 0.7, marginRight: '2px' }}>¥</span>
-              {amount.toLocaleString('ja-JP')}
-            </p>
-          </div>
-          <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>タップして入力 ›</span>
-        </button>
+        <div style={{ flex: 2, display: 'flex', flexDirection: 'column', marginBottom: '16px', minHeight: 0 }}>
+          <button
+            onClick={() => setNumpadOpen(true)}
+            style={{ flex: 1, borderRadius: '18px', background: errors.amount ? 'linear-gradient(135deg, #ef4444, #ff8888)' : 'linear-gradient(135deg, var(--pink-vivid), #FF8FB8)', border: 'none', cursor: 'pointer', padding: '0 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 5px 20px rgba(255,61,135,0.28)', minHeight: 0 }}
+          >
+            <div>
+              <p style={{ margin: 0, marginBottom: '4px', fontSize: '0.6rem', color: 'rgba(255,255,255,0.8)', letterSpacing: '0.08em' }}>金額</p>
+              <p style={{ margin: 0, fontSize: '2.2rem', fontWeight: 700, color: 'white', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                <span style={{ fontSize: '1rem', fontWeight: 400, opacity: 0.7, marginRight: '2px' }}>¥</span>
+                {amount.toLocaleString('ja-JP')}
+              </p>
+            </div>
+            <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>タップして入力 ›</span>
+          </button>
+          {errors.amount && (
+            <span style={{ fontSize: '0.58rem', color: '#ef4444', padding: '2px 4px 0', flexShrink: 0 }}>{errors.amount}</span>
+          )}
+        </div>
 
         {/* 推し選択：flex: 1.4 */}
         <div style={{ flex: 1.4, display: 'flex', flexDirection: 'column', justifyContent: 'center', marginBottom: '14px', minHeight: 0 }}>
-          <p style={{ margin: 0, marginBottom: '7px', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>推しを選ぶ</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '7px', flexShrink: 0 }}>
+            <p style={{ margin: 0, fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em' }}>推しを選ぶ</p>
+            {errors.oshi && <span style={{ fontSize: '0.62rem', color: '#ef4444' }}>{errors.oshi}</span>}
+          </div>
           <div style={{ display: 'flex', gap: '12px' }}>
             {oshis.map((oshi) => {
               const selected = selectedOshiId === oshi.id
@@ -192,27 +249,45 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
         {/* タイトル・メモ：flex: 2 */}
         <div style={{ flex: 2, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '7px', marginBottom: '14px', minHeight: 0 }}>
           <p style={{ margin: 0, fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>タイトル・メモ</p>
-          <input
-            placeholder="何を買った？（必須）"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', fontWeight: title ? 700 : 400, color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
-          />
-          <input
-            placeholder="ひとことメモ（任意）"
-            value={memo}
-            onChange={(e) => setMemo(e.target.value)}
-            style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
-          />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <input
+              placeholder="何を買った？（必須）"
+              value={title}
+              onChange={(e) => handleTitleChange(e.target.value)}
+              maxLength={51}
+              style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: errors.title ? '2px solid #ef4444' : '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', fontWeight: title ? 700 : 400, color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 4px 0' }}>
+              {errors.title
+                ? <span style={{ fontSize: '0.58rem', color: '#ef4444' }}>{errors.title}</span>
+                : <span />}
+              <span style={{ fontSize: '0.58rem', color: title.length >= 45 ? '#ef4444' : 'var(--text-light)' }}>{title.length}/50</span>
+            </div>
+          </div>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <input
+              placeholder="ひとことメモ（任意）"
+              value={memo}
+              onChange={(e) => handleMemoChange(e.target.value)}
+              maxLength={201}
+              style={{ flex: 1, width: '100%', minHeight: '44px', borderRadius: '12px', border: errors.memo ? '2px solid #ef4444' : '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', fontSize: '0.77rem', color: 'var(--text-dark)', fontFamily: font, outline: 'none', boxSizing: 'border-box' }}
+            />
+            {errors.memo && (
+              <span style={{ fontSize: '0.58rem', color: '#ef4444', padding: '2px 4px 0' }}>{errors.memo}</span>
+            )}
+          </div>
         </div>
 
         {/* 日付：flex: 1.2 */}
         <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', justifyContent: 'center', marginBottom: '14px', minHeight: 0 }}>
-          <p style={{ margin: 0, marginBottom: '7px', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em', flexShrink: 0 }}>日付</p>
-          <div style={{ flex: 1, borderRadius: '12px', border: '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', overflow: 'hidden', cursor: 'pointer', minHeight: '44px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '7px', flexShrink: 0 }}>
+            <p style={{ margin: 0, fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.1em' }}>日付</p>
+            {errors.date && <span style={{ fontSize: '0.62rem', color: '#ef4444' }}>{errors.date}</span>}
+          </div>
+          <div style={{ flex: 1, borderRadius: '12px', border: errors.date ? '2px solid #ef4444' : '2px solid var(--pink-soft)', backgroundColor: 'white', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', overflow: 'hidden', cursor: 'pointer', minHeight: '44px' }}>
             <span style={{ fontSize: '0.77rem', fontWeight: 700, color: 'var(--text-dark)' }}>{formatDate(date)}</span>
             <span style={{ fontSize: '0.65rem', color: 'var(--text-light)' }}>変更 ›</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none' }} />
+            <input type="date" value={date} onChange={(e) => handleDateChange(e.target.value)} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none' }} />
           </div>
         </div>
 
@@ -235,6 +310,9 @@ export default function AddExpenseClient({ userId, oshis }: Props) {
               <p style={{ fontSize: '40px', fontWeight: 700, color: 'var(--text-dark)', margin: 0, letterSpacing: '-1px' }}>
                 ¥{amount.toLocaleString('ja-JP')}
               </p>
+              {errors.amount && (
+                <p style={{ fontSize: '0.62rem', color: '#ef4444', margin: '4px 0 0' }}>{errors.amount}</p>
+              )}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
               {NUMPAD.map((key) => {

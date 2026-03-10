@@ -14,6 +14,18 @@ function getAdminClient() {
   )
 }
 
+/**
+ * Stripe API 2026-02-25.clover 以降、current_period_end はトップレベルから
+ * items.data[0] に移動した。両方を試してタイムスタンプを取得する。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractPeriodEnd(sub: any): string | null {
+  const raw =
+    sub.current_period_end ??
+    sub.items?.data?.[0]?.current_period_end
+  return raw ? new Date(raw * 1000).toISOString() : null
+}
+
 export async function POST(request: NextRequest) {
   const body = await request.text()
   const sig = request.headers.get('stripe-signature')
@@ -49,7 +61,7 @@ export async function POST(request: NextRequest) {
         let periodEnd: string | null = null
         if (subId) {
           const sub = await stripe.subscriptions.retrieve(subId)
-          periodEnd = new Date(sub.current_period_end * 1000).toISOString()
+          periodEnd = extractPeriodEnd(sub)
         }
 
         const { error } = await supabase.from('subscriptions').upsert(
@@ -89,7 +101,7 @@ export async function POST(request: NextRequest) {
         const sub = event.data.object as Stripe.Subscription
         const customerId =
           typeof sub.customer === 'string' ? sub.customer : sub.customer.id
-        const periodEnd = new Date(sub.current_period_end * 1000).toISOString()
+        const periodEnd = extractPeriodEnd(sub)
         const isActive = sub.status === 'active'
 
         const { error } = await supabase

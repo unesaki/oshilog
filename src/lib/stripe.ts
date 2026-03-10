@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-02-24.acacia',
+  apiVersion: '2026-02-25.clover',
 })
 
 export const PREMIUM_PRICE_JPY = 480
@@ -25,25 +25,29 @@ export async function createCheckoutSession({
     stripeCustomerId = customer.id
   }
 
+  const priceId = process.env.STRIPE_PRICE_ID
+
   const session = await stripe.checkout.sessions.create({
     customer: stripeCustomerId,
     mode: 'subscription',
     line_items: [
-      {
-        price_data: {
-          currency: 'jpy',
-          product_data: {
-            name: 'oshilog プレミアムプラン',
-            description: '推し無制限・CSVエクスポート・年間レポート',
+      priceId
+        ? { price: priceId, quantity: 1 }
+        : {
+            price_data: {
+              currency: 'jpy',
+              product_data: {
+                name: 'oshilog プレミアムプラン',
+                description: '推し無制限・CSVエクスポート・年間レポート',
+              },
+              unit_amount: PREMIUM_PRICE_JPY,
+              recurring: { interval: 'month' },
+            },
+            quantity: 1,
           },
-          unit_amount: PREMIUM_PRICE_JPY,
-          recurring: { interval: 'month' },
-        },
-        quantity: 1,
-      },
     ],
     success_url: `${appUrl}/api/stripe/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}/`,
+    cancel_url: `${appUrl}/upgrade`,
     metadata: { userId },
   })
 

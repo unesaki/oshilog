@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { sanitizeText, validateOshiName, validateBudget } from '@/lib/validate'
 
 const EMOJIS = ['🐰', '⭐', '🌿', '🌸', '💎', '🎀', '🦋', '🌙', '🔥', '💫', '🎭', '🎪']
 
@@ -32,17 +33,34 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
   const [submitting, setSubmitting] = useState(false)
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null)
   const [showPremiumModal, setShowPremiumModal] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [budgetError, setBudgetError] = useState<string | null>(null)
 
   function showToast(msg: string, err = false) {
     setToast({ msg, err })
     setTimeout(() => setToast(null), 2500)
   }
 
+  function handleNameChange(value: string) {
+    const sanitized = sanitizeText(value)
+    setName(sanitized)
+    setNameError(sanitized ? validateOshiName(sanitized) : null)
+  }
+
+  function handleBudgetChange(value: string) {
+    // 数字以外は入力拒否
+    const digits = value.replace(/[^\d]/g, '')
+    setBudgetStr(digits)
+    setBudgetError(digits ? validateBudget(digits) : null)
+  }
+
   async function handleSubmit() {
-    if (!name.trim()) {
-      showToast('推しの名前を入力してね ✏️', true)
-      return
-    }
+    const nameErr = validateOshiName(name)
+    const budgetErr = validateBudget(budgetStr)
+    setNameError(nameErr)
+    setBudgetError(budgetErr)
+    if (nameErr || budgetErr) return
+
     if (!isPremium && oshiCount >= 3) {
       setShowPremiumModal(true)
       return
@@ -56,7 +74,7 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
         .from('oshi')
         .insert({
           user_id: userId,
-          name: name.trim(),
+          name: sanitizeText(name),
           color: selectedColor,
           icon_emoji: selectedEmoji,
           icon_url: null,
@@ -240,13 +258,23 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
         </div>
 
         {/* 推し名入力 */}
-        <input
-          style={inputStyle}
-          placeholder="推しの名前（必須）"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={30}
-        />
+        <div style={{ flexShrink: 0 }}>
+          <input
+            style={{ ...inputStyle, border: nameError ? '1.5px solid #ef4444' : inputStyle.border }}
+            placeholder="推しの名前（必須）"
+            value={name}
+            onChange={(e) => handleNameChange(e.target.value)}
+            maxLength={31}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3px', padding: '0 4px' }}>
+            {nameError
+              ? <span style={{ fontSize: '0.62rem', color: '#ef4444' }}>{nameError}</span>
+              : <span />}
+            <span style={{ fontSize: '0.62rem', color: name.length >= 28 ? '#ef4444' : 'var(--text-light)' }}>
+              {name.length}/30
+            </span>
+          </div>
+        </div>
 
         {/* カラーパレット */}
         <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -311,15 +339,18 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
               ¥
             </span>
             <input
-              style={{ ...inputStyle, paddingLeft: '28px' }}
-              type="number"
+              style={{ ...inputStyle, paddingLeft: '28px', border: budgetError ? '1.5px solid #ef4444' : inputStyle.border }}
               inputMode="numeric"
               placeholder="20000"
               value={budgetStr}
-              onChange={(e) => setBudgetStr(e.target.value)}
-              min={0}
+              onChange={(e) => handleBudgetChange(e.target.value)}
             />
           </div>
+          {budgetError && (
+            <span style={{ fontSize: '0.62rem', color: '#ef4444', marginTop: '3px', paddingLeft: '4px', display: 'block' }}>
+              {budgetError}
+            </span>
+          )}
         </div>
 
         {/* スペーサー */}
@@ -441,7 +472,7 @@ export default function OshiNewClient({ userId, oshiCount, isPremium, yearMonth 
             </div>
 
             <Link
-              href="/premium"
+              href="/upgrade"
               style={{
                 display: 'block',
                 height: '48px',
